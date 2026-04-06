@@ -88,7 +88,7 @@ import { loginUser, auth, getUserRole } from '../firebase.js'
 import { reload } from 'firebase/auth'
 
 const router   = useRouter()
-const email    = ref('')
+const email    = ref('') 
 const password = ref('')
 const error    = ref('')
 const successMsg = ref('')

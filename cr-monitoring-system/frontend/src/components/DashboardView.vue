@@ -12,36 +12,11 @@
       </div>
 
       <div class="top-nav-right">
-        <!-- On dashboard: plain home icon only, no dropdown -->
-        <div v-if="activeTab==='dashboard'" class="nav-links">
-          <button class="nav-link-btn active" title="Home">
+        <div class="nav-links">
+          <button class="nav-link-btn" :class="{active: activeTab==='dashboard'}" title="Home" @click="navTo('dashboard')">
             <i class="bi bi-house-door"></i>
           </button>
         </div>
-        <!-- On other pages: home icon + dropdown to jump between features -->
-        <div v-else class="home-dropdown-wrap" v-click-outside="()=>showNavMenu=false">
-          <button class="nav-link-btn home-btn" :class="{open: showNavMenu}" @click="showNavMenu=!showNavMenu" title="Navigate">
-            <i class="bi bi-house-door"></i>
-            <i class="bi bi-chevron-down nav-chevron"></i>
-          </button>
-          <div class="home-dropdown" v-if="showNavMenu">
-            <div class="home-dropdown-title">Go to</div>
-            <button class="home-dropdown-item" :class="{active: activeTab==='buildings'}" @click="navTo('buildings'); showNavMenu=false">
-              <i class="bi bi-building"></i> Buildings
-            </button>
-            <button class="home-dropdown-item" :class="{active: activeTab==='records'}" @click="navTo('records'); showNavMenu=false">
-              <i class="bi bi-clipboard-data"></i> Monitoring Record
-            </button>
-            <button class="home-dropdown-item" :class="{active: activeTab==='logs'}" @click="navToLogs(); showNavMenu=false">
-              <i class="bi bi-floppy"></i> Save Logs
-            </button>
-            <hr style="margin:6px 0;border-color:#f0f0f0;">
-            <button class="home-dropdown-item" @click="navTo('dashboard'); showNavMenu=false">
-              <i class="bi bi-house-door"></i> Back to Home
-            </button>
-          </div>
-        </div>
-        <!-- User pill -->
         <div class="user-dropdown-wrap" @click="showUserMenu=!showUserMenu" v-click-outside="()=>showUserMenu=false">
           <div class="user-pill">
             <i class="bi bi-person-circle"></i>
@@ -91,12 +66,20 @@
           Ensuring efficient plumbing maintenance and a safe campus environment
         </div>
 
-        <div class="hero-datetime-chip">
-          <i class="bi bi-calendar3"></i>
-          <span>{{ todayFull }}</span>
-          <span class="hero-dt-sep">|</span>
-          <i class="bi bi-clock"></i>
-          <span class="hero-dt-time">{{ nowTime }}</span>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div class="hero-datetime-chip">
+            <i class="bi bi-calendar3"></i>
+            <span>{{ todayFull }}</span>
+            <span class="hero-dt-sep">|</span>
+            <i class="bi bi-clock"></i>
+            <span class="hero-dt-time">{{ nowTime }}</span>
+          </div>
+          <button @click="navTo('history')"
+            style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:30px;border:1.5px solid rgba(255,255,255,0.35);background:rgba(0,0,0,0.25);color:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;backdrop-filter:blur(4px);"
+            @mouseenter="$event.target.style.background='rgba(249,220,7,0.15)';$event.target.style.borderColor='rgba(249,220,7,0.6)'"
+            @mouseleave="$event.target.style.background='rgba(0,0,0,0.25)';$event.target.style.borderColor='rgba(255,255,255,0.35)'">
+            <i class="bi bi-clock-history"></i> History
+          </button>
         </div>
 
         <div class="hero-btns">
@@ -106,9 +89,6 @@
           <button class="hero-btn" @click="navTo('records')">
             <i class="bi bi-clipboard-data"></i> MONITORING RECORD
           </button>
-          <button class="hero-btn" @click="navToLogs">
-            <i class="bi bi-floppy"></i> SAVE LOGS
-          </button>
         </div>
 
       </div>
@@ -117,11 +97,9 @@
     <!-- ══ PAGE CONTENT ══ -->
     <div class="page-wrap" v-if="activeTab!=='dashboard'">
 
-
-      <!-- ── BUILDINGS — Select building, then add record ── -->
+      <!-- ── BUILDINGS ── -->
       <template v-if="activeTab==='buildings'">
 
-        <!-- Step 1: No building selected — show list -->
         <template v-if="!selectedBuilding">
           <div class="blist-container">
             <div class="search-wrap">
@@ -145,7 +123,6 @@
           </div>
         </template>
 
-        <!-- Step 2: Building selected — show floor picker + record form -->
         <template v-else>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
             <button class="btn-csu sm" style="background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;" @click="selectedBuilding='';selectedFloor='';rows=null;">
@@ -244,7 +221,7 @@
         </template>
       </template>
 
-      <!-- ── MONITORING RECORD — Building list then data table ── -->
+      <!-- ── MONITORING RECORD ── -->
       <template v-if="activeTab==='records'">
 
         <!-- Building list -->
@@ -271,7 +248,7 @@
           </div>
         </template>
 
-        <!-- Data: building selected, show latest record with floor buttons -->
+        <!-- Data view -->
         <template v-else>
           <!-- Header -->
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
@@ -281,68 +258,137 @@
             <div style="font-family:'Poppins',sans-serif;font-size:17px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.3);flex:1;">
               <i class="bi bi-building me-2" style="color:var(--csu-gold);"></i>{{ BUILDINGS.find(b=>b.id===recViewBuilding)?.name }}
             </div>
-            <button v-if="recLatestForFloor" class="btn-csu sm" style="background:#003300;color:#f9dc07;border:1px solid rgba(249,220,7,0.5);" @click="printBuilding(recLatestForFloor)">
+            <button v-if="recEntriesForFloor.length" class="btn-csu sm" style="background:#003300;color:#f9dc07;border:1px solid rgba(249,220,7,0.5);" @click="printBuilding(recEntriesForFloor[0])">
               <i class="bi bi-printer"></i> Print
             </button>
           </div>
 
-          <!-- Floor buttons -->
-          <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-            <button v-for="f in FLOORS" :key="f"
-              @click="recViewFloor=f; recViewGender='Male'; recViewWing='Left Wing'"
+          <!-- Floor tabs — ONLY floors that have saved data -->
+          <div style="display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;">
+            <button v-for="f in floorsWithData" :key="f"
+              @click="recViewFloor=f"
               :style="recViewFloor===f
                 ? 'background:var(--green-800);color:var(--csu-gold);border:2px solid var(--csu-gold);'
                 : 'background:rgba(255,255,255,0.1);color:#fff;border:1.5px solid rgba(255,255,255,0.25);'"
               style="padding:7px 20px;border-radius:8px;font-family:Poppins,sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;">
               {{ f }}
             </button>
+            <div v-if="!floorsWithData.length" style="color:rgba(255,255,255,0.5);font-size:13px;padding:6px 0;">
+              No floors with data found.
+            </div>
           </div>
 
-          <!-- Latest record for selected floor -->
-          <template v-if="recLatestForFloor">
-            <div class="sheet-header">
-              <div style="flex:1;display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
-                <label v-for="g in GENDERS" :key="g" class="sheet-checkbox-label">
-                  <input type="checkbox" :checked="recViewGender===g" @change="recViewGender=g" class="sheet-checkbox"
-                    :style="g==='Male'?'accent-color:#1d4ed8;':'accent-color:#be185d;'" />
-                  <span :style="g==='Male'?'color:#1d4ed8;':'color:#be185d;'">{{ g }}</span>
-                </label>
-                <label v-for="w in WINGS_ALL" :key="w" class="sheet-checkbox-label">
-                  <input type="checkbox" :checked="recViewWing===w" @change="recViewWing=w" class="sheet-checkbox" />{{ w }}
-                </label>
-                <div style="margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;">
-                  <span style="font-size:11px;color:#9ca3af;"><i class="bi bi-calendar3 me-1"></i>{{ formatDateNice(recLatestForFloor.date || formatDateKey(recLatestForFloor.timestamp)) }}</span>
-                  <span style="font-size:11px;color:#9ca3af;"><i class="bi bi-person-circle me-1"></i>{{ recLatestForFloor.savedBy }}</span>
-                </div>
+          <!-- One table block per unique date, newest first — WHITE TABLE -->
+          <template v-if="recEntriesForFloor.length">
+            <div v-for="(entry, ei) in recEntriesForFloor" :key="entry.id || ei" style="margin-bottom:32px;">
+
+              <!-- Date header bar — date only -->
+              <div style="display:flex;align-items:center;gap:14px;background:rgba(0,0,0,0.35);border:1.5px solid rgba(249,220,7,0.3);border-radius:10px 10px 0 0;padding:10px 16px;">
+                <span style="font-family:'Poppins',sans-serif;font-size:14px;font-weight:800;color:var(--csu-gold);flex:1;">
+                  <i class="bi bi-calendar3 me-2"></i>{{ formatDateNice(entry.date || formatDateKey(entry.timestamp)) }}
+                </span>
+                <span v-if="ei===0" style="background:var(--csu-gold);color:#003300;font-size:10px;font-weight:800;padding:2px 10px;border-radius:20px;font-family:'Poppins',sans-serif;">Latest</span>
               </div>
-            </div>
-            <div class="table-scroll" style="border:1.5px solid var(--csu-green);border-top:none;border-radius:0 0 12px 12px;margin-bottom:16px;">
-              <table class="cr-sheet-table" :class="recViewGender==='Male'?'table-male':'table-female'">
-                <caption :class="recViewGender==='Male'?'caption-male':'caption-female'">
-                  <i :class="recViewGender==='Male'?'bi bi-gender-male':'bi bi-gender-female'" style="margin-right:6px;"></i>
-                  {{ recViewGender }}{{ recViewBuilding===LIBRARY_ID?' — '+recViewWing:'' }}
-                </caption>
-                <thead><tr><th>Item</th><th style="text-align:center;width:120px;">Qty.</th><th style="text-align:center;width:120px;">Replace</th></tr></thead>
-                <tbody>
-                  <tr v-for="(row,i) in recViewRows" :key="i">
-                    <td class="cell-item">{{ row.item }}</td>
-                    <td class="cell-num" style="font-weight:700;font-family:'DM Mono',monospace;">{{ row.qty||0 }}</td>
-                    <td class="cell-num" style="font-weight:700;font-family:'DM Mono',monospace;">{{ row.replace||0 }}</td>
-                  </tr>
-                </tbody>
-                <tfoot>
-                  <tr class="total-row">
-                    <td style="text-align:right;font-weight:800;font-size:13px;letter-spacing:0.5px;padding:11px 16px;">TOTAL</td>
-                    <td class="cell-num" style="font-weight:800;font-size:15px;">{{ recViewRows.reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
-                    <td class="cell-num" style="font-weight:800;font-size:15px;">{{ recViewRows.reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <div class="log-grand-total">
-              <span><i class="bi bi-calculator me-1"></i>Grand Total (All)</span>
-              <span>Total Qty: <strong>{{ recViewLogEntry.rows.reduce((s,r)=>s+(Number(r.qty)||0),0) }}</strong></span>
-              <span>Total Replace: <strong>{{ recViewLogEntry.rows.reduce((s,r)=>s+(Number(r.replace)||0),0) }}</strong></span>
+
+              <!-- WHITE combined table -->
+              <div class="table-scroll" style="border:1.5px solid var(--csu-green);border-top:none;border-radius:0 0 12px 12px;overflow-x:auto;background:#ffffff;">
+                <table style="width:100%;border-collapse:collapse;font-family:'Poppins',sans-serif;min-width:600px;background:#ffffff;">
+                  <thead>
+                    <!-- ── LIBRARY: Wing row then gender/col row ── -->
+                    <template v-if="recViewBuilding===LIBRARY_ID">
+                      <!-- Row 1: ITEM | LEFT WING (span 4) | RIGHT WING (span 4) -->
+                      <tr>
+                        <th rowspan="3" style="background:#1e293b;color:#cbd5e1;border-right:2px solid #334155;padding:8px 14px;font-size:11px;font-weight:800;text-transform:uppercase;text-align:left;vertical-align:middle;">ITEM</th>
+                        <th colspan="4" style="background:#1a3a5c;color:#93c5fd;text-align:center;font-size:10px;font-weight:800;letter-spacing:0.8px;border-right:2px solid #334155;padding:6px 4px;text-transform:uppercase;">LEFT WING</th>
+                        <th colspan="4" style="background:#3b1a4a;color:#e9d5ff;text-align:center;font-size:10px;font-weight:800;letter-spacing:0.8px;padding:6px 4px;text-transform:uppercase;">RIGHT WING</th>
+                      </tr>
+                      <!-- Row 2: MALE (span 2) | FEMALE (span 2) | MALE (span 2) | FEMALE (span 2) -->
+                      <tr>
+                        <th colspan="2" style="background:#1d4ed8;color:#fff;text-align:center;font-size:10px;font-weight:800;padding:5px 4px;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.2);">
+                          <i class="bi bi-gender-male" style="margin-right:3px;"></i>MALE
+                        </th>
+                        <th colspan="2" style="background:#be185d;color:#fff;text-align:center;font-size:10px;font-weight:800;padding:5px 4px;letter-spacing:0.6px;text-transform:uppercase;border-right:2px solid #334155;border-bottom:1px solid rgba(255,255,255,0.2);">
+                          <i class="bi bi-gender-female" style="margin-right:3px;"></i>FEMALE
+                        </th>
+                        <th colspan="2" style="background:#1d4ed8;color:#fff;text-align:center;font-size:10px;font-weight:800;padding:5px 4px;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.2);">
+                          <i class="bi bi-gender-male" style="margin-right:3px;"></i>MALE
+                        </th>
+                        <th colspan="2" style="background:#be185d;color:#fff;text-align:center;font-size:10px;font-weight:800;padding:5px 4px;letter-spacing:0.6px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.2);">
+                          <i class="bi bi-gender-female" style="margin-right:3px;"></i>FEMALE
+                        </th>
+                      </tr>
+                      <!-- Row 3: Qty | Rep x4 -->
+                      <tr>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Qty</th>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Rep</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Qty</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;border-right:2px solid #334155;">Rep</th>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Qty</th>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Rep</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Qty</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:9.5px;font-weight:700;padding:5px 8px;min-width:55px;">Rep</th>
+                      </tr>
+                    </template>
+
+                    <!-- ── NON-LIBRARY: ITEM | MALE (span 2) | FEMALE (span 2) ── -->
+                    <template v-else>
+                      <!-- Row 1: ITEM | MALE group | FEMALE group -->
+                      <tr>
+                        <th rowspan="2" style="background:#1e293b;color:#cbd5e1;border-right:2px solid #334155;padding:8px 14px;font-size:11px;font-weight:800;text-transform:uppercase;text-align:left;vertical-align:middle;">ITEM</th>
+                        <th colspan="2" style="background:#1d4ed8;color:#fff;text-align:center;font-size:11px;font-weight:800;padding:7px 4px;letter-spacing:0.8px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.25);border-right:2px solid #334155;">
+                          <i class="bi bi-gender-male" style="margin-right:4px;"></i>MALE
+                        </th>
+                        <th colspan="2" style="background:#be185d;color:#fff;text-align:center;font-size:11px;font-weight:800;padding:7px 4px;letter-spacing:0.8px;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,0.25);">
+                          <i class="bi bi-gender-female" style="margin-right:4px;"></i>FEMALE
+                        </th>
+                      </tr>
+                      <!-- Row 2: Qty | Rep | Qty | Rep -->
+                      <tr>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:10px;font-weight:700;padding:6px 8px;min-width:70px;">Qty</th>
+                        <th style="background:#1d4ed8;color:#bfdbfe;text-align:center;font-size:10px;font-weight:700;padding:6px 8px;min-width:70px;border-right:2px solid #334155;">Rep</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:10px;font-weight:700;padding:6px 8px;min-width:70px;">Qty</th>
+                        <th style="background:#be185d;color:#fbcfe8;text-align:center;font-size:10px;font-weight:700;padding:6px 8px;min-width:70px;">Rep</th>
+                      </tr>
+                    </template>
+                  </thead>
+                  <tbody>
+                    <tr v-for="(item, itemIdx) in ITEMS" :key="item" style="background:#ffffff;border-bottom:1px solid #e5e7eb;">
+                      <td style="padding:9px 14px;font-size:12px;font-weight:600;color:#1c1917;border-right:2px solid #e5e7eb;white-space:nowrap;background:#ffffff;">{{ item }}</td>
+                      <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#ffffff;color:#1e3a8a;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Male'&&r.wing==='Left Wing')?.qty||0 }}</td>
+                      <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;border-right:2px solid #e5e7eb;background:#f0f7ff;color:#1e3a8a;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Male'&&r.wing==='Left Wing')?.replace||0 }}</td>
+                      <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#ffffff;color:#9d174d;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Female'&&r.wing==='Left Wing')?.qty||0 }}</td>
+                      <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#fff0f7;color:#9d174d;" :style="recViewBuilding===LIBRARY_ID?'border-right:2px solid #e5e7eb;':''">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Female'&&r.wing==='Left Wing')?.replace||0 }}</td>
+                      <template v-if="recViewBuilding===LIBRARY_ID">
+                        <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#ffffff;color:#1e3a8a;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Male'&&r.wing==='Right Wing')?.qty||0 }}</td>
+                        <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;border-right:2px solid #e5e7eb;background:#f0f7ff;color:#1e3a8a;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Male'&&r.wing==='Right Wing')?.replace||0 }}</td>
+                        <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#ffffff;color:#9d174d;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Female'&&r.wing==='Right Wing')?.qty||0 }}</td>
+                        <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:13px;padding:9px;background:#fff0f7;color:#9d174d;">{{ (entry.rows||[]).find(r=>r.item===item&&r.gender==='Female'&&r.wing==='Right Wing')?.replace||0 }}</td>
+                      </template>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr style="background:#003300;">
+                      <td style="text-align:right;font-weight:800;font-size:12px;color:#f9dc07;letter-spacing:0.5px;padding:10px 14px;border-right:2px solid #1a5c1a;">TOTAL</td>
+                      <td style="text-align:center;font-weight:800;font-size:14px;color:#93c5fd;padding:10px 8px;">{{ (entry.rows||[]).filter(r=>r.gender==='Male'&&r.wing==='Left Wing').reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
+                      <td style="text-align:center;font-weight:800;font-size:14px;color:#93c5fd;padding:10px 8px;border-right:2px solid #1a5c1a;">{{ (entry.rows||[]).filter(r=>r.gender==='Male'&&r.wing==='Left Wing').reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
+                      <td style="text-align:center;font-weight:800;font-size:14px;color:#f9a8d4;padding:10px 8px;">{{ (entry.rows||[]).filter(r=>r.gender==='Female'&&r.wing==='Left Wing').reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
+                      <td style="text-align:center;font-weight:800;font-size:14px;color:#f9a8d4;padding:10px 8px;" :style="recViewBuilding===LIBRARY_ID?'border-right:2px solid #1a5c1a;':''">{{ (entry.rows||[]).filter(r=>r.gender==='Female'&&r.wing==='Left Wing').reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
+                      <template v-if="recViewBuilding===LIBRARY_ID">
+                        <td style="text-align:center;font-weight:800;font-size:14px;color:#93c5fd;padding:10px 8px;">{{ (entry.rows||[]).filter(r=>r.gender==='Male'&&r.wing==='Right Wing').reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
+                        <td style="text-align:center;font-weight:800;font-size:14px;color:#93c5fd;padding:10px 8px;border-right:2px solid #1a5c1a;">{{ (entry.rows||[]).filter(r=>r.gender==='Male'&&r.wing==='Right Wing').reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
+                        <td style="text-align:center;font-weight:800;font-size:14px;color:#f9a8d4;padding:10px 8px;">{{ (entry.rows||[]).filter(r=>r.gender==='Female'&&r.wing==='Right Wing').reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
+                        <td style="text-align:center;font-weight:800;font-size:14px;color:#f9a8d4;padding:10px 8px;">{{ (entry.rows||[]).filter(r=>r.gender==='Female'&&r.wing==='Right Wing').reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
+                      </template>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div class="log-grand-total" style="border-radius:0 0 10px 10px;">
+                <span><i class="bi bi-calculator me-1"></i>Grand Total</span>
+                <span>Total Qty: <strong>{{ (entry.rows||[]).reduce((s,r)=>s+(Number(r.qty)||0),0) }}</strong></span>
+                <span>Total Replace: <strong>{{ (entry.rows||[]).reduce((s,r)=>s+(Number(r.replace)||0),0) }}</strong></span>
+              </div>
+
             </div>
           </template>
 
@@ -353,145 +399,75 @@
         </template>
       </template>
 
-      <!-- ── SAVE LOGS ── -->
-      <template v-if="activeTab==='logs'">
-        <template v-if="!selectedLogDate">
-          <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:16px;">
-            <button class="btn-csu sm" @click="fetchLogs" :disabled="loadingLogs">
-              <i class="bi bi-arrow-clockwise"></i> Refresh
-            </button>
-          </div>
-          <div v-if="loadingLogs" style="text-align:center;padding:40px;">
-            <div class="spinner-border text-success" style="width:28px;height:28px;"></div>
-          </div>
-          <div v-else-if="!logDates.length" class="csu-card" style="text-align:center;padding:60px;color:#aaa;">
-            <i class="bi bi-inbox" style="font-size:44px;display:block;margin-bottom:12px;color:#d1d5db;"></i>
-            <p style="font-size:15px;font-weight:600;color:#374151;">No saved records yet.</p>
-            <p style="font-size:13px;color:#9ca3af;margin-top:8px;">Go to <strong style="color:#003300;">Monitoring Record</strong>, fill in data, and click <strong>SAVE RECORD</strong>.</p>
-          </div>
-          <div v-else class="date-grid">
-            <div v-for="dateEntry in logDates" :key="dateEntry.date" class="date-card" @click="openLogDate(dateEntry.date)">
-              <div class="date-card-icon"><i class="bi bi-calendar3-event"></i></div>
-              <div class="date-card-date">{{ formatDateNice(dateEntry.date) }}</div>
-              <div class="date-card-meta">
-                <span><i class="bi bi-floppy me-1"></i>{{ dateEntry.count }} save(s)</span>
-                <span><i class="bi bi-building me-1"></i>{{ dateEntry.buildings.join(', ') }}</span>
+      <!-- ── HISTORY PAGE — Chrome-style ── -->
+      <template v-if="activeTab==='history'">
+        <div class="history-page">
+
+          <!-- History Page Header -->
+          <div class="history-page-header">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <button class="btn-csu sm" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);" @click="navTo('dashboard')">
+                <i class="bi bi-arrow-left"></i> Back
+              </button>
+              <div style="font-family:'Poppins',sans-serif;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.3);">
+                <i class="bi bi-clock-history me-2" style="color:var(--csu-gold);"></i>History
               </div>
-              <div class="date-card-arrow"><i class="bi bi-chevron-right"></i></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:16px;">
+              <div style="position:relative;flex:1;max-width:480px;">
+                <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.45);font-size:14px;pointer-events:none;"></i>
+                <input v-model="historySearch" type="text" placeholder="Search history..." style="width:100%;padding:10px 16px 10px 42px;border:1.5px solid rgba(255,255,255,0.2);border-radius:30px;background:rgba(255,255,255,0.08);color:#fff;font-family:'Poppins',sans-serif;font-size:13px;outline:none;backdrop-filter:blur(4px);" />
+              </div>
+              <button class="btn-csu sm" @click="fetchLogs" :disabled="loadingLogs" style="border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;">
+                <i class="bi bi-arrow-clockwise"></i> Refresh
+              </button>
             </div>
           </div>
-        </template>
 
-        <template v-else-if="selectedLogDate && !selectedLogBuilding">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
-            <button class="btn-csu sm" style="background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;" @click="selectedLogDate=null;selectedLogBuilding=null;selectedLogFloor=null;logBuildingSearch=''">
-              <i class="bi bi-arrow-left"></i> Back to Dates
-            </button>
-            <div style="font-family:'Poppins',sans-serif;font-size:18px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,0.3);flex:1;">
-              <i class="bi bi-calendar3-event me-2" style="color:var(--csu-gold);"></i>{{ formatDateNice(selectedLogDate) }}
-            </div>
-            <button class="btn-csu sm" style="background:#003300;color:#f9dc07;border:1px solid rgba(249,220,7,0.5);" @click="printLog">
-              <i class="bi bi-printer"></i> Print All
-            </button>
+          <!-- Loading -->
+          <div v-if="loadingLogs" style="text-align:center;padding:60px;color:rgba(255,255,255,0.5);">
+            <div class="spinner-border" style="width:28px;height:28px;border-color:var(--csu-gold);border-right-color:transparent;display:inline-block;border-radius:50%;border-width:3px;border-style:solid;animation:spin 0.8s linear infinite;"></div>
+            <p style="margin-top:14px;font-family:'Poppins',sans-serif;font-size:13px;">Loading history…</p>
+          </div>
 
+          <!-- Empty -->
+          <div v-else-if="!filteredHistory.length" style="text-align:center;padding:80px 20px;color:rgba(255,255,255,0.4);">
+            <i class="bi bi-inbox" style="font-size:48px;display:block;margin-bottom:16px;"></i>
+            <p style="font-family:'Poppins',sans-serif;font-size:14px;">No history found.</p>
           </div>
-          <div style="position:relative;max-width:420px;margin-bottom:14px;">
-            <i class="bi bi-search" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#9ca3af;font-size:13px;pointer-events:none;"></i>
-            <input v-model="logBuildingSearch" type="text" placeholder="Search building…"
-              style="width:100%;padding:10px 14px 10px 38px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:13px;font-family:'Poppins',sans-serif;background:#fff;color:#1c1917;outline:none;box-shadow:0 2px 8px rgba(0,0,0,0.08);"
-              @focus="$event.target.style.borderColor='#009900'"
-              @blur="$event.target.style.borderColor='#e5e7eb'" />
-          </div>
-          <div v-if="filteredLogBuildings.length" style="background:#ffffff;border:1.5px solid #e5e7eb;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.12);max-width:420px;">
-            <div v-for="(bEntry, idx) in filteredLogBuildings" :key="bEntry.key"
-                 @click="selectedLogBuilding = bEntry.key; selectedLogFloor = bEntry.floors[0]"
-                 :style="idx < filteredLogBuildings.length-1 ? 'border-bottom:1px solid #f3f4f6;' : ''"
-                 style="display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;transition:background 0.15s;"
-                 @mouseenter="$event.currentTarget.style.background='#f0fdf4'"
-                 @mouseleave="$event.currentTarget.style.background='transparent'">
-              <div style="width:36px;height:36px;border-radius:8px;background:#f0fdf4;border:1.5px solid #b7e4c7;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <i class="bi bi-building" style="font-size:15px;color:#003300;"></i>
+
+          <!-- History grouped by date -->
+          <div v-else class="history-groups">
+            <div v-for="(group, date) in groupedHistory" :key="date" class="history-group">
+              <!-- Date group header -->
+              <div class="history-group-date">
+                <i class="bi bi-calendar3 me-2"></i>{{ formatDateNice(date) }}
+                <span class="history-group-count">{{ group.length }} record{{ group.length > 1 ? 's' : '' }}</span>
               </div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-family:'Poppins',sans-serif;font-size:13px;font-weight:700;color:#1c1917;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ bEntry.buildingName }}</div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;">
-                  <span v-for="f in bEntry.floors" :key="f"
-                    style="display:inline-flex;align-items:center;gap:4px;background:#f0fdf4;border:1px solid #b7e4c7;color:#003300;border-radius:20px;font-size:10px;font-weight:600;padding:2px 9px;cursor:pointer;"
-                    @click.stop="selectedLogBuilding = bEntry.key; selectedLogFloor = f">
-                    <i class="bi bi-layers" style="font-size:9px;"></i> {{ f }}
-                  </span>
-                </div>
-              </div>
-              <i class="bi bi-chevron-right" style="font-size:13px;color:#9ca3af;flex-shrink:0;"></i>
-            </div>
-          </div>
-          <div v-else style="text-align:center;padding:40px;color:rgba(255,255,255,0.6);">
-            No buildings match "<strong>{{ logBuildingSearch }}</strong>"
-          </div>
-        </template>
-
-        <template v-else-if="selectedLogDate && selectedLogBuilding">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
-            <button class="btn-csu sm" style="background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;" @click="selectedLogBuilding=null">
-              <i class="bi bi-arrow-left"></i> Back to Buildings
-            </button>
-            <button v-if="selectedLogEntry" class="btn-csu sm" style="background:#003300;color:#f9dc07;border:1px solid rgba(249,220,7,0.5);" @click="printBuilding(selectedLogEntry)">
-              <i class="bi bi-printer"></i> Print
-            </button>
-          </div>
-          <template v-if="selectedLogEntry && selectedLogEntry.rows && selectedLogEntry.rows.length">
-            <div class="sheet-header">
-              <div style="flex:1;">
-                <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
-                  <label v-for="f in (selectedLogBuildingEntry?.floors || [])" :key="f" class="sheet-checkbox-label">
-                    <input type="checkbox" :checked="(selectedLogFloor||selectedLogBuildingEntry?.floors[0])===f" @change="selectedLogFloor=f" class="sheet-checkbox" />{{ f }}
-                  </label>
-                  <label v-for="g in GENDERS" :key="g" class="sheet-checkbox-label">
-                    <input type="checkbox" :checked="selectedLogGender===g" @change="selectedLogGender=g" class="sheet-checkbox"
-                           :style="g==='Male' ? 'accent-color:#1d4ed8;' : 'accent-color:#be185d;'" />
-                    <span :style="g==='Male' ? 'color:#1d4ed8;' : 'color:#be185d;'">{{ g }}</span>
-                  </label>
-                  <label v-for="w in WINGS_ALL" :key="w" class="sheet-checkbox-label">
-                    <input type="checkbox" :checked="selectedLogWing===w" @change="selectedLogWing=w" class="sheet-checkbox" />{{ w }}
-                  </label>
-                </div>
-                <div style="margin-top:10px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-                  <span class="sheet-date"><i class="bi bi-calendar3 me-1"></i>{{ formatDateNice(selectedLogDate) }}</span>
-                  <span style="font-size:11px;color:#9ca3af;"><i class="bi bi-person-circle me-1"></i>{{ selectedLogEntry.savedBy }}</span>
-                  <span style="font-size:11px;color:#9ca3af;"><i class="bi bi-clock me-1"></i>{{ formatTs(selectedLogEntry.timestamp) }}</span>
+              <!-- Entries -->
+              <div class="history-entry-list">
+                <div v-for="(entry, i) in group" :key="entry.id || i"
+                  class="history-entry-row"
+                  @click="handleHistoryClick(entry)">
+                  <div class="history-entry-favicon">
+                    <i class="bi bi-building-fill"></i>
+                  </div>
+                  <div class="history-entry-body">
+                    <div class="history-entry-title">{{ entry.buildingName }}</div>
+                    <div class="history-entry-sub">
+                      <span><i class="bi bi-layers me-1"></i>{{ entry.floor }}</span>
+                      <span class="history-entry-dot">·</span>
+                      <span><i class="bi bi-person me-1"></i>{{ entry.savedBy }}</span>
+                    </div>
+                  </div>
+                  <div class="history-entry-time">{{ formatTimeOnly(entry.timestamp) }}</div>
+                  <i class="bi bi-chevron-right" style="font-size:11px;color:rgba(255,255,255,0.25);flex-shrink:0;"></i>
                 </div>
               </div>
             </div>
-            <div class="table-scroll" style="border:1.5px solid var(--csu-green);border-top:none;border-radius:0 0 12px 12px;margin-bottom:16px;">
-              <table class="cr-sheet-table" :class="selectedLogGender==='Male' ? 'table-male' : 'table-female'">
-                <caption :class="selectedLogGender==='Male' ? 'caption-male' : 'caption-female'">
-                  <i :class="selectedLogGender==='Male' ? 'bi bi-gender-male' : 'bi bi-gender-female'" style="margin-right:6px;"></i>
-                  {{ selectedLogGender }} — {{ selectedLogWing }}
-                </caption>
-                <thead><tr><th>Item</th><th style="text-align:center;width:120px;">Qty.</th><th style="text-align:center;width:120px;">Replace</th></tr></thead>
-                <tbody>
-                  <tr v-for="(r,ri) in selectedLogEntry.rows.filter(r=>r.gender===selectedLogGender&&r.wing===selectedLogWing)" :key="ri">
-                    <td class="cell-item">{{ r.item }}</td>
-                    <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:14px;">{{ r.qty||0 }}</td>
-                    <td style="text-align:center;font-weight:700;font-family:'DM Mono',monospace;font-size:14px;">{{ r.replace||0 }}</td>
-                  </tr>
-                </tbody>
-                <tfoot>
-                  <tr class="total-row">
-                    <td style="text-align:right;font-weight:800;font-size:12px;letter-spacing:0.5px;padding:11px 16px;">TOTAL</td>
-                    <td style="text-align:center;font-weight:800;font-size:16px;">{{ selectedLogEntry.rows.filter(r=>r.gender===selectedLogGender&&r.wing===selectedLogWing).reduce((s,r)=>s+(Number(r.qty)||0),0) }}</td>
-                    <td style="text-align:center;font-weight:800;font-size:16px;">{{ selectedLogEntry.rows.filter(r=>r.gender===selectedLogGender&&r.wing===selectedLogWing).reduce((s,r)=>s+(Number(r.replace)||0),0) }}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-            <div class="log-grand-total">
-              <span><i class="bi bi-calculator me-1"></i>Grand Total (All)</span>
-              <span>Total Qty: <strong>{{ selectedLogEntry.rows.reduce((s,r)=>s+(Number(r.qty)||0),0) }}</strong></span>
-              <span>Total Replace: <strong>{{ selectedLogEntry.rows.reduce((s,r)=>s+(Number(r.replace)||0),0) }}</strong></span>
-            </div>
-          </template>
-        </template>
+          </div>
+
+        </div>
       </template>
 
     </div><!-- /page-wrap -->
@@ -593,41 +569,43 @@ const ITEMS     = [
   'Lever-type Toilet Flush Handle', 'Bidet', 'Elastoseal',
 ]
 
-const logoSrc            = '/logo.png'
-const activeTab          = ref('dashboard')
-const userRole           = ref('user')
-const showUserMenu       = ref(false)
-const showNavMenu        = ref(false)
-const nowTime            = ref(new Date().toLocaleTimeString('en-PH', { hour:'2-digit', minute:'2-digit', second:'2-digit' }))
-let clockInterval        = null
-const selectedGender     = ref('Male')
-const selectedWing       = ref('Left Wing')
-const buildingSearch     = ref('')
-const selectedLogDate    = ref(null)
+const logoSrc             = '/logo.png'
+const activeTab           = ref('dashboard')
+const userRole            = ref('user')
+const showUserMenu        = ref(false)
+const showNavMenu         = ref(false)
+const nowTime             = ref(new Date().toLocaleTimeString('en-PH', { hour:'2-digit', minute:'2-digit', second:'2-digit' }))
+let clockInterval         = null
+const selectedGender      = ref('Male')
+const selectedWing        = ref('Left Wing')
+const buildingSearch      = ref('')
+const selectedLogDate     = ref(null)
 const selectedLogBuilding = ref(null)
-const selectedLogFloor   = ref(null)
-const selectedLogGender  = ref('Male')
-const selectedLogWing    = ref('Left Wing')
-const logBuildingSearch  = ref('')
-const selectedBuilding   = ref('')
-const selectedFloor      = ref('')
-const rows               = ref(null)
-const previousRows       = ref(null)
-const logs               = ref([])
-const saving             = ref(false)
-const autoSaveStatus     = ref('')
-let autoSaveTimer        = null
-const loadingData        = ref(false)
-const loadingLogs        = ref(false)
-const savedMsg           = ref('')
-const saveError          = ref('')
+const selectedLogFloor    = ref(null)
+const selectedLogGender   = ref('Male')
+const selectedLogWing     = ref('Left Wing')
+const logBuildingSearch   = ref('')
+const selectedBuilding    = ref('')
+const selectedFloor       = ref('')
+const rows                = ref(null)
+const previousRows        = ref(null)
+const logs                = ref([])
+const saving              = ref(false)
+const autoSaveStatus      = ref('')
+let autoSaveTimer         = null
+const loadingData         = ref(false)
+const loadingLogs         = ref(false)
+const savedMsg            = ref('')
+const saveError           = ref('')
 
 // Monitoring Record view state
-const recViewBuilding    = ref(null)
-const recViewGender      = ref('Male')
-const recViewWing        = ref('Left Wing')
-const recViewLogEntry    = ref(null)
-const recViewFloor       = ref('Ground Floor')
+const recViewBuilding  = ref(null)
+const recViewGender    = ref('Male')
+const recViewWing      = ref('Left Wing')
+const recViewLogEntry  = ref(null)
+const recViewFloor     = ref('Ground Floor')
+const recShowHistory   = ref(false)
+const showDashHistory  = ref(false) // kept for legacy, unused
 
 const userName     = computed(() => auth.currentUser?.displayName || auth.currentUser?.email || 'User')
 const buildingName = computed(() => BUILDINGS.find(b => b.id === selectedBuilding.value)?.name || '')
@@ -637,32 +615,18 @@ const todayFull    = computed(() => new Date().toLocaleDateString('en-PH', { wee
 const totalQty     = computed(() => filteredRows.value.reduce((s,r) => s+(Number(r.qty)||0), 0))
 const totalReplace = computed(() => filteredRows.value.reduce((s,r) => s+(Number(r.replace)||0), 0))
 const filteredRows = computed(() => rows.value ? rows.value.filter(r => r.wing===selectedWing.value && r.gender===selectedGender.value) : [])
-const buildingSummaryCards = computed(() => {
-  // Get the most recent log entry per building
-  const map = {}
-  logs.value.forEach(l => {
-    if (!l.rows?.length) return
-    const bid = l.buildingId
-    if (!map[bid] || (l.timestamp||0) > (map[bid].timestamp||0)) {
-      map[bid] = l
-    }
-  })
-  return Object.values(map).map(l => {
-    const totalQty     = l.rows.reduce((s,r)=>s+(Number(r.qty)||0),0)
-    const totalReplace = l.rows.reduce((s,r)=>s+(Number(r.replace)||0),0)
-    const date         = l.date || formatDateKey(l.timestamp)
-    return {
-      buildingId:    l.buildingId,
-      buildingName:  BUILDINGS.find(b=>b.id===l.buildingId)?.name || l.buildingId,
-      floor:         l.floor || '',
-      date,
-      savedBy:       l.savedBy || '',
-      totalQty,
-      totalReplace,
-      isToday:       date === todayKey.value
-    }
-  }).sort((a,b) => b.date.localeCompare(a.date) || a.buildingName.localeCompare(b.buildingName))
+
+// ── KEY FIX: Only show floors that have actual saved data for this building ──
+const floorsWithData = computed(() => {
+  if (!recViewBuilding.value) return []
+  const floorSet = new Set(
+    logs.value
+      .filter(l => l.buildingId === recViewBuilding.value && l.rows?.length)
+      .map(l => l.floor)
+  )
+  return FLOORS.filter(f => floorSet.has(f))
 })
+
 const buildingsWithRecords = computed(() => {
   const ids = new Set(logs.value.filter(l => l.rows?.length).map(l => l.buildingId))
   const q = buildingSearch.value.trim().toLowerCase()
@@ -670,61 +634,75 @@ const buildingsWithRecords = computed(() => {
     .filter(b => ids.has(b.id) && (!q || b.name.toLowerCase().includes(q)))
     .sort((a,b) => a.name.localeCompare(b.name))
 })
-const recBuildingLogs = computed(() => {
-  if (!recViewBuilding.value) return []
-  return logs.value
-    .filter(l => l.buildingId === recViewBuilding.value && l.rows?.length)
-    .sort((a,b) => (b.timestamp||0) - (a.timestamp||0))
-})
-const recLatestForFloor = computed(() => {
-  if (!recViewBuilding.value || !recViewFloor.value) return null
-  return logs.value
+
+const recEntriesForFloor = computed(() => {
+  if (!recViewBuilding.value || !recViewFloor.value) return []
+  const byDate = {}
+  logs.value
     .filter(l => l.buildingId === recViewBuilding.value && l.floor === recViewFloor.value && l.rows?.length)
-    .sort((a,b) => (b.timestamp||0) - (a.timestamp||0))[0] || null
+    .forEach(l => {
+      const d = l.date || formatDateKey(l.timestamp)
+      if (!byDate[d] || (l.timestamp||0) > (byDate[d].timestamp||0)) byDate[d] = l
+    })
+  return Object.values(byDate).sort((a,b) => {
+    const da = a.date || formatDateKey(a.timestamp)
+    const db2 = b.date || formatDateKey(b.timestamp)
+    return db2.localeCompare(da)
+  })
 })
-const recViewRows = computed(() => {
-  const entry = recViewLogEntry.value || recLatestForFloor.value
-  if (!entry?.rows) return []
-  return entry.rows.filter(r => r.gender === recViewGender.value && r.wing === recViewWing.value)
+
+const historySearch = ref('')
+
+const recentHistory = computed(() => {
+  return logs.value
+    .filter(l => l.rows?.length)
+    .sort((a,b) => (b.timestamp||0) - (a.timestamp||0))
+    .slice(0, 15)
+    .map(l => ({
+      ...l,
+      buildingName: BUILDINGS.find(b => b.id === l.buildingId)?.name || l.buildingId
+    }))
 })
+
+// All history entries enriched with buildingName, filtered by search
+const allHistory = computed(() => {
+  return logs.value
+    .filter(l => l.rows?.length)
+    .sort((a,b) => (b.timestamp||0) - (a.timestamp||0))
+    .map(l => ({
+      ...l,
+      buildingName: BUILDINGS.find(b => b.id === l.buildingId)?.name || l.buildingId
+    }))
+})
+
+const filteredHistory = computed(() => {
+  const q = historySearch.value.trim().toLowerCase()
+  if (!q) return allHistory.value
+  return allHistory.value.filter(l =>
+    l.buildingName.toLowerCase().includes(q) ||
+    (l.floor||''). toLowerCase().includes(q) ||
+    (l.savedBy||''). toLowerCase().includes(q)
+  )
+})
+
+// Group filtered history by date key, newest dates first
+const groupedHistory = computed(() => {
+  const groups = {}
+  filteredHistory.value.forEach(entry => {
+    const d = entry.date || formatDateKey(entry.timestamp)
+    if (!groups[d]) groups[d] = []
+    groups[d].push(entry)
+  })
+  // Return as ordered object (newest date first)
+  return Object.fromEntries(
+    Object.entries(groups).sort((a,b) => b[0].localeCompare(a[0]))
+  )
+})
+
 const sortedBuildings = computed(() => {
   const q = buildingSearch.value.trim().toLowerCase()
   const list = q ? BUILDINGS.filter(b => b.name.toLowerCase().includes(q)) : [...BUILDINGS]
   return list.sort((a,b) => a.name.localeCompare(b.name))
-})
-const logDates = computed(() => {
-  const map = {}
-  logs.value.filter(l => l.rows?.length).forEach(l => {
-    const d = l.date || formatDateKey(l.timestamp)
-    if (!map[d]) map[d] = { date: d, count: 0, buildings: [] }
-    map[d].count++
-    const bname = BUILDINGS.find(b => b.id === l.buildingId)?.name || l.buildingId
-    if (!map[d].buildings.includes(bname)) map[d].buildings.push(bname)
-  })
-  return Object.values(map).sort((a,b) => b.date.localeCompare(a.date))
-})
-const logBuildingsForDate = computed(() => {
-  if (!selectedLogDate.value) return []
-  const map = {}
-  logs.value.forEach(l => {
-    if (!l.rows?.length) return
-    const d = l.date || formatDateKey(l.timestamp)
-    if (d !== selectedLogDate.value) return
-    if (!map[l.buildingId]) map[l.buildingId] = { key: l.buildingId, buildingId: l.buildingId, buildingName: BUILDINGS.find(b=>b.id===l.buildingId)?.name||l.buildingId, floors: [] }
-    if (!map[l.buildingId].floors.includes(l.floor)) map[l.buildingId].floors.push(l.floor)
-  })
-  return Object.values(map).sort((a,b) => a.buildingName.localeCompare(b.buildingName))
-})
-const filteredLogBuildings = computed(() => {
-  const q = logBuildingSearch.value.trim().toLowerCase()
-  return q ? logBuildingsForDate.value.filter(b=>b.buildingName.toLowerCase().includes(q)) : logBuildingsForDate.value
-})
-const selectedLogBuildingEntry = computed(() => logBuildingsForDate.value.find(b=>b.key===selectedLogBuilding.value)||null)
-const selectedLogEntry = computed(() => {
-  if (!selectedLogDate.value || !selectedLogBuilding.value) return null
-  const entry = selectedLogBuildingEntry.value; if (!entry) return null
-  const floor = selectedLogFloor.value || entry.floors[0]
-  return logs.value.filter(l => { const d=l.date||formatDateKey(l.timestamp); return d===selectedLogDate.value&&l.buildingId===entry.buildingId&&l.floor===floor&&l.rows?.length })[0]||null
 })
 
 function makeRows() {
@@ -732,6 +710,7 @@ function makeRows() {
   for(const wing of WINGS_ALL) for(const gender of GENDERS) for(const item of ITEMS) r.push({wing,gender,item,qty:'',replace:''})
   return r
 }
+
 function detectChanges(o,n) {
   if(!o) return []
   const c=[]
@@ -740,6 +719,7 @@ function detectChanges(o,n) {
     if(String(row.replace)!==String(old.replace)) c.push({wing:row.wing,gender:row.gender,item:row.item,field:'replace',before:old.replace,after:row.replace})
   }); return c
 }
+
 async function loadFloorData() {
   if(!selectedBuilding.value||!selectedFloor.value) return
   loadingData.value=true; rows.value=null; previousRows.value=null
@@ -747,37 +727,60 @@ async function loadFloorData() {
     const key=`${selectedBuilding.value}__${selectedFloor.value.replace(/\s+/g,'_')}__${todayKey.value}`
     const snap=await get(dbRef(db,`cr_records/${key}`))
     const fresh=makeRows()
-    if(snap.exists()&&snap.val().rows) { const saved=snap.val().rows; fresh.forEach(row=>{ const m=saved.find(s=>s.item===row.item&&s.gender===row.gender&&(s.wing===row.wing||(!s.wing&&row.wing==='Left Wing'))); if(m){row.qty=m.qty??'';row.replace=m.replace??''} }) }
-    rows.value=JSON.parse(JSON.stringify(fresh)); previousRows.value=JSON.parse(JSON.stringify(fresh))
+    if(snap.exists()&&snap.val().rows) {
+      const saved=snap.val().rows
+      fresh.forEach(row=>{
+        const m=saved.find(s=>s.item===row.item&&s.gender===row.gender&&(s.wing===row.wing||(!s.wing&&row.wing==='Left Wing')))
+        if(m){row.qty=m.qty??'';row.replace=m.replace??''}
+      })
+    }
+    rows.value=JSON.parse(JSON.stringify(fresh))
+    previousRows.value=JSON.parse(JSON.stringify(fresh))
   } catch { rows.value=makeRows() }
   loadingData.value=false
 }
+
 function triggerAutoSave() {
   if(!selectedBuilding.value||!selectedFloor.value||!rows.value) return
-  autoSaveStatus.value='saving'; if(autoSaveTimer) clearTimeout(autoSaveTimer)
+  autoSaveStatus.value='saving'
+  if(autoSaveTimer) clearTimeout(autoSaveTimer)
   autoSaveTimer=setTimeout(async()=>{ await handleSave(true) },1200)
 }
+
 async function handleSave(isAuto=false) {
-  saving.value=true; if(!isAuto){savedMsg.value='';saveError.value=''}
+  saving.value=true
+  if(!isAuto){savedMsg.value='';saveError.value=''}
   try {
-    const key=`${selectedBuilding.value}__${selectedFloor.value.replace(/\s+/g,'_')}__${todayKey.value}`
+    const now=Date.now()
+    const recordKey=`${selectedBuilding.value}__${selectedFloor.value.replace(/\s+/g,'_')}__${todayKey.value}`
+    const logKey=`${recordKey}__${now}`
     const changes=detectChanges(previousRows.value,rows.value)
-    await set(dbRef(db,`cr_records/${key}`),{buildingId:selectedBuilding.value,floor:selectedFloor.value,date:todayKey.value,rows:rows.value,updatedBy:userName.value,updatedAt:Date.now()})
-    await set(dbRef(db,`cr_logs/${key}`),{buildingId:selectedBuilding.value,floor:selectedFloor.value,date:todayKey.value,savedBy:userName.value,timestamp:Date.now(),changes,rows:rows.value})
-    fetchLogs(); previousRows.value=JSON.parse(JSON.stringify(rows.value))
+    await set(dbRef(db,`cr_records/${recordKey}`),{buildingId:selectedBuilding.value,floor:selectedFloor.value,date:todayKey.value,rows:rows.value,updatedBy:userName.value,updatedAt:now})
+    await set(dbRef(db,`cr_logs/${logKey}`),{buildingId:selectedBuilding.value,floor:selectedFloor.value,date:todayKey.value,savedBy:userName.value,timestamp:now,changes,rows:rows.value})
+    fetchLogs()
+    previousRows.value=JSON.parse(JSON.stringify(rows.value))
     if(isAuto){autoSaveStatus.value='saved';setTimeout(()=>autoSaveStatus.value='',3000)}
     else{savedMsg.value=`Record saved for ${today.value}!`;setTimeout(()=>savedMsg.value='',4000)}
   } catch(e){ console.error(e); if(!isAuto) saveError.value='Save failed. Check Firebase config.' }
   saving.value=false
 }
+
 async function fetchLogs() {
   loadingLogs.value=true; logs.value=[]
   try {
     const snap=await get(dbRef(db,'cr_logs'))
-    if(snap.exists()){ const raw=snap.val(); const arr=Array.isArray(raw)?raw.filter(Boolean).map((v,i)=>({id:String(i),...v})):Object.entries(raw).map(([k,v])=>({id:k,...v})); arr.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0)); logs.value=arr }
+    if(snap.exists()){
+      const raw=snap.val()
+      const arr=Array.isArray(raw)
+        ? raw.filter(Boolean).map((v,i)=>({id:String(i),...v}))
+        : Object.entries(raw).map(([k,v])=>({id:k,...v}))
+      arr.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0))
+      logs.value=arr
+    }
   } catch(e){ console.error(e) }
   loadingLogs.value=false
 }
+
 function hasData(rows) {
   return rows.some(r => (Number(r.qty)||0) > 0 || (Number(r.replace)||0) > 0)
 }
@@ -818,13 +821,9 @@ function buildEntryBlocks(entry) {
     for (const wing of WINGS_ALL) {
       const rows = entry.rows.filter(r => r.gender === gender && r.wing === wing)
       if (!rows.length) continue
-      // Skip section only if ALL items are 0
       const sectionHasData = rows.some(r => (Number(r.qty)||0) > 0 || (Number(r.replace)||0) > 0)
       if (!sectionHasData) continue
       const isMale = gender === 'Male'
-      const hdrColor = isMale ? '#1d4ed8' : '#be185d'
-      const ftrColor = isMale ? '#1e3a8a' : '#831843'
-      const ftrText  = isMale ? '#bfdbfe'  : '#fbcfe8'
       const capClass = isMale ? 'cap-m' : 'cap-f'
       const tfClass  = isMale ? 'tfoot-m' : 'tfoot-f'
       const tQty = rows.reduce((s,r)=>s+(Number(r.qty)||0),0)
@@ -860,107 +859,71 @@ function printBuilding(entry) {
   const date = formatDateNice(entry.date || formatDateKey(entry.timestamp))
   const savedBy = entry.savedBy || ''
   const ts = formatTs(entry.timestamp)
-
   const { blocks, grandQty, grandReplace } = buildEntryBlocks(entry)
   if (!blocks.length) return
-
-  // Make odd block (last one alone) span full width
   const pairedBlocks = blocks.map((b, i) => {
     if (blocks.length % 2 === 1 && i === blocks.length - 1) {
       return b.replace('<div class="block">', '<div class="block-full">')
     }
     return b
   })
-
   const body =
     '<div class="bldg-title">' + bname + '</div>'
     + '<div class="meta-bar">Floor: ' + floor + ' &nbsp;|&nbsp; Date: ' + date + ' &nbsp;|&nbsp; By: ' + savedBy + ' &nbsp;|&nbsp; ' + ts + '</div>'
     + '<div class="grid">' + pairedBlocks.join('') + '</div>'
     + '<div class="grand-bar"><span>Grand Total (All)</span><span>Total Qty: <strong>' + grandQty + '</strong></span><span>Total Replace: <strong>' + grandReplace + '</strong></span></div>'
-
   openPrintWindow(buildPrintCSS(), body)
 }
 
-function printLog() {
-  if (!selectedLogDate.value) return
-  const dateEntries = logs.value.filter(l => {
-    if (!l.rows || !l.rows.length || !hasData(l.rows)) return false
-    const d = l.date || formatDateKey(l.timestamp)
-    return d === selectedLogDate.value
-  })
-  if (!dateEntries.length) return
-  printEntries(dateEntries, formatDateNice(selectedLogDate.value))
-}
-
-function printAllData() {
-  const allEntries = logs.value.filter(l => l.rows && l.rows.length && hasData(l.rows))
-  if (!allEntries.length) return
-  printEntries(allEntries, "All Dates")
-}
-
-function printEntries(entries, title) {
-  const sorted = [...entries].sort((a, b) => {
-    const da = a.date || formatDateKey(a.timestamp)
-    const db2 = b.date || formatDateKey(b.timestamp)
-    if (db2 !== da) return db2.localeCompare(da)
-    const ba = BUILDINGS.find(x => x.id === a.buildingId)?.name || ""
-    const bb = BUILDINGS.find(x => x.id === b.buildingId)?.name || ""
-    return ba.localeCompare(bb)
-  })
-  let bodyHtml = '<div class="date-title">' + title + '</div>'
-  let totalQty = 0, totalReplace = 0
-  for (const entry of sorted) {
-    const bname = BUILDINGS.find(b => b.id === entry.buildingId)?.name || entry.buildingId
-    const floor = entry.floor || ""
-    const date = formatDateNice(entry.date || formatDateKey(entry.timestamp))
-    const savedBy = entry.savedBy || ""
-    const ts = formatTs(entry.timestamp)
-    const { blocks, grandQty, grandReplace } = buildEntryBlocks(entry)
-    if (!blocks.length) continue
-    totalQty += grandQty
-    totalReplace += grandReplace
-    const paired = blocks.map((b, i) =>
-      (blocks.length % 2 === 1 && i === blocks.length - 1)
-        ? b.replace('<div class="block">', '<div class="block-full">')
-        : b
-    )
-    bodyHtml += '<div class="entry-block">'
-      + '<div class="bldg-title">' + bname + '</div>'
-      + '<div class="meta-bar">Floor: ' + floor + ' &nbsp;|&nbsp; Date: ' + date + ' &nbsp;|&nbsp; By: ' + savedBy + ' &nbsp;|&nbsp; ' + ts + '</div>'
-      + '<div class="grid">' + paired.join("") + '</div>'
-      + '</div>'
-  }
-  if (!totalQty && !totalReplace) return
-  bodyHtml +=
-    '<div class="grand-bar">'
-    + '<span>Grand Total (All)</span>'
-    + '<span>Total Qty: <strong>' + totalQty + '</strong></span>'
-    + '<span>Total Replace: <strong>' + totalReplace + '</strong></span>'
-    + '</div>'
-  openPrintWindow(buildPrintCSS(), bodyHtml)
-}
-
-function openRecordView(bid) {
+// ── KEY FIX: openRecordView now accepts optional floor, auto-selects first floor with data ──
+function openRecordView(bid, floor = null) {
   recViewBuilding.value = bid
   recViewGender.value = 'Male'
   recViewWing.value = 'Left Wing'
-  // Auto-select the most recent log entry so table shows immediately
-  const entries = logs.value.filter(l => l.buildingId === bid && l.rows?.length)
-    .sort((a,b) => (b.timestamp||0) - (a.timestamp||0))
-  recViewLogEntry.value = entries[0] || null
+  recShowHistory.value = false
+  recViewLogEntry.value = null
+  // Find floors that actually have data for this building
+  const available = FLOORS.filter(f =>
+    logs.value.some(l => l.buildingId === bid && l.floor === f && l.rows?.length)
+  )
+  // Use passed floor if valid, otherwise first available
+  recViewFloor.value = (floor && available.includes(floor)) ? floor : (available[0] || 'Ground Floor')
 }
-function navTo(tab){ activeTab.value=tab; showUserMenu.value=false; if(tab!=='records'){ recViewBuilding.value=null } if(tab!=='buildings'){ selectedBuilding.value=''; selectedFloor.value=''; rows.value=null } }
-function navToLogs(){ activeTab.value='logs'; fetchLogs(); showUserMenu.value=false }
-function quickOpenBuilding(bid){ selectedBuilding.value=bid; selectedFloor.value=''; rows.value=null; activeTab.value='buildings' }
-function openLogDate(date){ selectedLogDate.value=date; selectedLogBuilding.value=null; selectedLogFloor.value=null; selectedLogGender.value='Male'; selectedLogWing.value='Left Wing'; logBuildingSearch.value='' }
-function formatDateKey(ts){ try{ return new Date(ts).toISOString().split('T')[0] }catch{ return '' } }
-function formatDateNice(d){ try{ if(!d) return '—'; const [y,m,dd]=d.split('-'); return new Date(y,m-1,dd).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}) }catch{ return d } }
-function formatTs(ts){ try{ return new Date(ts).toLocaleString('en-PH') }catch{ return '—' } }
-async function handleLogout(){ await logoutUser(); router.push('/login') }
-onUnmounted(()=>{ if(clockInterval) clearInterval(clockInterval) })
-onMounted(async()=>{
+
+// ── KEY FIX: History click navigates to correct building + floor ──
+function handleHistoryClick(entry) {
+  openRecordView(entry.buildingId, entry.floor)
+  navTo('records')
+}
+
+function navTo(tab) {
+  activeTab.value = tab
+  showUserMenu.value = false
+  if(tab !== 'records') { recViewBuilding.value = null }
+  if(tab !== 'buildings') { selectedBuilding.value = ''; selectedFloor.value = ''; rows.value = null }
+  if(tab === 'history') { historySearch.value = ''; fetchLogs() }
+}
+
+function formatDateKey(ts) { try{ return new Date(ts).toISOString().split('T')[0] }catch{ return '' } }
+function formatDateNice(d) {
+  try{
+    if(!d) return '—'
+    const [y,m,dd]=d.split('-')
+    return new Date(y,m-1,dd).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'})
+  }catch{ return d }
+}
+function formatTs(ts) { try{ return new Date(ts).toLocaleString('en-PH') }catch{ return '—' } }
+function formatTimeOnly(ts) { try{ return new Date(ts).toLocaleTimeString('en-PH', {hour:'2-digit', minute:'2-digit'}) }catch{ return '' } }
+async function handleLogout() { await logoutUser(); router.push('/login') }
+
+onUnmounted(() => { if(clockInterval) clearInterval(clockInterval) })
+onMounted(async () => {
   fetchLogs()
-  if(auth.currentUser){ try{ userRole.value=await getUserRole(auth.currentUser.uid) }catch{ userRole.value='user' } }
-  clockInterval=setInterval(()=>{ nowTime.value=new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) },1000)
+  if(auth.currentUser) {
+    try{ userRole.value = await getUserRole(auth.currentUser.uid) }catch{ userRole.value='user' }
+  }
+  clockInterval = setInterval(() => {
+    nowTime.value = new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
+  }, 1000)
 })
 </script>
